@@ -212,9 +212,9 @@ export function createViews({ getState, getSelected, getMonth, native = false })
       ? '<input type="hidden" name="scope" value="single"><p>Esta tarefa não se repete.</p>'
       : `<fieldset><legend>${id ? 'Quais ocorrências alterar?' : 'Frequência'}</legend>${
           canSingle
-            ? `<label class="checkline"><input type="radio" name="scope" value="single"> ${id ? 'Somente este dia (' + fmt(day) + ')' : 'Somente hoje'}</label>`
+            ? `<label class="checkline"><input type="radio" name="scope" value="single" required> ${id ? 'Somente este dia (' + fmt(day) + ')' : 'Somente hoje'}</label>`
             : ''
-        }<label class="checkline"><input type="radio" name="scope" value="series" checked> ${id ? 'Todas as ocorrências futuras' : 'Repetir nos dias escolhidos'}</label></fieldset>`;
+        }<label class="checkline"><input type="radio" name="scope" value="series" ${!id || !canSingle ? 'checked' : ''} required> ${id ? 'Todas as ocorrências futuras' : 'Repetir nos dias escolhidos'}</label></fieldset>`;
     return {
       title: id ? 'Editar tarefa' : 'Nova tarefa',
       body: `<form id="task-form" data-id="${id ? esc(id) : ''}" data-occurrence="${day}"><div class="field"><label for="tn">Nome da tarefa</label><input id="tn" name="name" required maxlength="150" value="${esc(t.name)}"></div><div class="field"><label for="tp">Pilar</label><select id="tp" name="pillar">${Object.entries(
@@ -223,7 +223,7 @@ export function createViews({ getState, getSelected, getMonth, native = false })
         .map(([k, v]) => `<option value="${k}" ${k === t.pillar ? 'selected' : ''}>${v}</option>`)
         .join(
           '',
-        )}</select></div><div class="grid2"><div class="field"><label for="tt">Horário</label><input id="tt" name="time" type="time" required value="${t.time}"></div><div class="field"><label for="tm">Duração (min)</label><input id="tm" name="minutes" type="number" required min="1" max="720" value="${t.minutes}"></div></div>${scope}<fieldset id="repeat-days"><legend>Repetir nos dias (somente para recorrentes)</legend><div class="days">${weekdays.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${t.days.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div></fieldset><label class="checkline"><input type="checkbox" name="reminder" ${t.reminder ? 'checked' : ''}> Lembrete no horário</label><p class="footnote">Alterações em série preservam o histórico concluído. A opção de um dia mantém os outros dias sem alterações.</p><button type="submit" class="primary">Salvar tarefa</button></form>`,
+        )}</select></div><div class="grid2"><div class="field"><label for="tt">Horário</label><input id="tt" name="time" type="time" required value="${t.time}"></div><div class="field"><label for="tm">Duração (min)</label><input id="tm" name="minutes" type="number" required min="1" max="720" value="${t.minutes}"></div></div>${scope}<fieldset id="repeat-days" ${singleOnly ? 'hidden disabled' : ''}><legend>Repetir nos dias (somente para recorrentes)</legend><div class="days">${weekdays.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${t.days.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div></fieldset><label class="checkline"><input type="checkbox" name="reminder" ${t.reminder ? 'checked' : ''}> Lembrete no horário</label><p class="footnote">Alterações em série preservam o histórico concluído. A opção de um dia mantém os outros dias sem alterações.</p><button type="submit" class="primary">Salvar tarefa</button></form>`,
     };
   }
   function question() {

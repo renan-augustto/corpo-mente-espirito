@@ -372,6 +372,12 @@ export function startApp({ native = false, nativeReminders = null, nativeExport 
     } else if (el.id === 'selected-date' && validDate(el.value)) {
       selected = route === 'diario' && el.value > today() ? today() : el.value;
       render();
+    } else if (el.name === 'scope') {
+      const repeat = $('#repeat-days');
+      if (repeat) {
+        repeat.hidden = el.value === 'single';
+        repeat.disabled = el.value === 'single';
+      }
     } else if (el.id === 'show-task-names') {
       state.showTaskNames = el.checked;
       save();
@@ -423,6 +429,10 @@ export function startApp({ native = false, nativeReminders = null, nativeExport 
     if (form.id === 'task-form') {
       const old = state.tasks.find((x) => x.id === form.dataset.id);
       const scope = f.get('scope');
+      if (!['single', 'series'].includes(scope)) {
+        toast('Escolha quais ocorrências deseja alterar.');
+        return;
+      }
       const day = form.dataset.occurrence || today();
       const single = scope === 'single' || (old && isOneOff(old));
       let t = task(
