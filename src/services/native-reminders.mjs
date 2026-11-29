@@ -12,13 +12,19 @@ function notificationId(value) {
 export function desiredNotifications(state, now = new Date()) {
   const used = new Set();
   return planNativeReminders(state, now).map(({ key, at }) => {
-    let id = notificationId(key + ':' + at);
+    const [, taskId] = JSON.parse(key);
+    const task = state.tasks.find((item) => item.id === taskId);
+    const body =
+      state.showTaskNames && task
+        ? task.name
+        : 'Você tem uma atividade planejada. Abra o aplicativo para conferir.';
+    let id = notificationId(key + ':' + at + ':' + body);
     while (used.has(id)) id = firstId + ((id - firstId + 1) % idSpace);
     used.add(id);
     return {
       id,
       title: 'Corpo, Mente & Espírito',
-      body: 'Você tem uma atividade planejada. Abra o aplicativo para conferir.',
+      body,
       schedule: { at: new Date(at) },
     };
   });

@@ -65,6 +65,23 @@ describe('native notification reconciliation', () => {
     expect(await service.requestPermission()).toBe('denied');
   });
 
+  it('shows task names only after opt-in and updates pending content', async () => {
+    const state = fixture();
+    const plugin = fakePlugin();
+    const service = createNativeReminderService(plugin);
+    await service.sync(state, now);
+    state.showTaskNames = true;
+    await service.sync(state, now);
+    expect(desiredNotifications(state, now)[0].body).toBe('Private task');
+    state.tasks[0].name = 'Renamed';
+    await service.sync(state, now);
+    expect(desiredNotifications(state, now)[0].body).toBe('Renamed');
+    state.showTaskNames = false;
+    await service.sync(state, now);
+    expect(desiredNotifications(state, now)[0].body).not.toContain('Renamed');
+    expect(plugin.schedule).toHaveBeenCalledTimes(4);
+  });
+
   it('reschedules when a task time changes', async () => {
     const state = fixture();
     const plugin = fakePlugin();

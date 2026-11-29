@@ -6,6 +6,9 @@ import {
   validate,
   task,
   isActive,
+  isOneOff,
+  oneOff,
+  replaceOccurrence,
   retire as modelRetire,
   replaceTask as modelReplaceTask,
   replacePlan,
@@ -128,8 +131,8 @@ export function startApp({ native = false, nativeReminders = null, nativeExport 
     if (!d.open) d.showModal();
     body.scrollTop = 0;
   }
-  function taskDialog(id) {
-    dialog(views.taskDialog(id));
+  function taskDialog(id, day) {
+    dialog(views.taskDialog(id, day));
   }
   function question() {
     dialog(views.question());
@@ -141,9 +144,6 @@ export function startApp({ native = false, nativeReminders = null, nativeExport 
   }
   function retire(t) {
     modelRetire(state, t);
-  }
-  function replaceTask(old, next) {
-    modelReplaceTask(state, old, next);
   }
   async function download(name, text, mime) {
     if (native) {
@@ -330,7 +330,7 @@ export function startApp({ native = false, nativeReminders = null, nativeExport 
       return;
     }
     if (b.dataset.edit) {
-      taskDialog(b.dataset.edit);
+      taskDialog(b.dataset.edit, b.dataset.occurrence);
       return;
     }
     if (b.dataset.delete) {
@@ -372,6 +372,9 @@ export function startApp({ native = false, nativeReminders = null, nativeExport 
     } else if (el.id === 'selected-date' && validDate(el.value)) {
       selected = route === 'diario' && el.value > today() ? today() : el.value;
       render();
+    } else if (el.id === 'show-task-names') {
+      state.showTaskNames = el.checked;
+      save();
     } else if (el.id === 'reminders') {
       state.reminders = el.checked;
       save();
@@ -418,20 +421,35 @@ export function startApp({ native = false, nativeReminders = null, nativeExport 
       return;
     }
     if (form.id === 'task-form') {
+      const old = state.tasks.find((x) => x.id === form.dataset.id);
+      const scope = f.get('scope');
+      const day = form.dataset.occurrence || today();
+      const single = scope === 'single' || (old && isOneOff(old));
       let t = task(
         f.get('name').trim(),
         f.get('pillar'),
         f.get('time'),
         Number(f.get('minutes')),
-        f.getAll('days').map(Number),
+        single ? [dateObj(day).getDay()] : f.getAll('days').map(Number),
       );
       t.reminder = f.has('reminder');
+      if (single) t = oneOff(t, old ? day : today());
       if (!validTask(t)) {
         toast('Preencha o nome, horário, duração e pelo menos um dia.');
         return;
       }
-      let old = state.tasks.find((x) => x.id === form.dataset.id);
-      replaceTask(old, t);
+      if (old && single) {
+        if (!replaceOccurrence(state, old, t, day)) {
+          toast('Não foi possível alterar esta ocorrência. Confira a data e o histórico.');
+          return;
+        }
+      } else {
+        modelReplaceTask(state, old, t, old ? day : today());
+      }
+      if (single && !old) {
+        selected = today();
+        month = dateObj(selected);
+      }
       const saved = save();
       $('#dialog').close();
       render();

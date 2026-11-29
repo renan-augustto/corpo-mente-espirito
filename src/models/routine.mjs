@@ -43,6 +43,7 @@ export function validate(s) {
     !s ||
     s.version !== 1 ||
     !validDate(s.start) ||
+    (s.showTaskNames !== undefined && typeof s.showTaskNames !== 'boolean') ||
     !Array.isArray(s.tasks) ||
     s.tasks.length > 2000 ||
     !s.tasks.every(validTask) ||
@@ -116,7 +117,21 @@ export function isActive(task, day = today()) {
   return !task.end || task.end > day;
 }
 
+export function isOneOff(task) {
+  return task.start === task.end;
+}
+
+export function oneOff(task, day = today()) {
+  return { ...task, start: day, end: day, days: [dateObj(day).getDay()] };
+}
+
 export function retire(state, task, day = today()) {
+  if (isOneOff(task) && task.start >= day) {
+    if (!isDone(state, task, task.start)) {
+      state.tasks = state.tasks.filter((t) => t.id !== task.id);
+    }
+    return;
+  }
   if (!isActive(task, day)) return;
   if (due(state, day).some((t) => t.id === task.id) && isDone(state, task, day)) {
     task.end = day;
@@ -132,6 +147,12 @@ export function replaceTask(state, previous, next, day = today()) {
     state.tasks.push(next);
     return;
   }
+  if (isOneOff(previous)) {
+    if (previous.start >= day && !isDone(state, previous, previous.start)) {
+      Object.assign(previous, oneOff(next, previous.start), { id: previous.id });
+    }
+    return;
+  }
   if (!isActive(previous, day)) return;
   const completed =
     due(state, day).some((t) => t.id === previous.id) && isDone(state, previous, day);
@@ -139,8 +160,39 @@ export function replaceTask(state, previous, next, day = today()) {
     Object.assign(previous, next, { id: previous.id, start: previous.start });
     return;
   }
+  const end = previous.end;
   retire(state, previous, day);
-  state.tasks.push({ ...next, start: completed ? shift(day, 1) : day });
+  const start = completed ? shift(day, 1) : day;
+  if (!end || start <= end) state.tasks.push({ ...next, start, end });
+}
+
+// Use the existing date-bounded v1 task representation, so older readers see the same dates.
+export function replaceOccurrence(state, previous, next, day, current = today()) {
+  if (
+    day < current ||
+    !due(state, day).some((t) => t.id === previous.id) ||
+    isDone(state, previous, day)
+  )
+    return false;
+  if (isOneOff(previous)) {
+    Object.assign(previous, oneOff(next, day), { id: previous.id });
+    return true;
+  }
+  const original = { ...previous, days: [...previous.days] };
+  const before = original.start < day;
+  const after = !original.end || original.end > day;
+  if (state.tasks.length + Number(before) + Number(after) > 2000) return false;
+  if (before) previous.end = shift(day, -1);
+  else state.tasks = state.tasks.filter((t) => t.id !== previous.id);
+  state.tasks.push(oneOff(next, day));
+  if (after) {
+    state.tasks.push({
+      ...original,
+      id: before ? uid() : original.id,
+      start: shift(day, 1),
+    });
+  }
+  return true;
 }
 
 // Once any task has been completed today, start a replacement plan tomorrow.

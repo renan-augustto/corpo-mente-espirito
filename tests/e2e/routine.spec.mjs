@@ -131,3 +131,23 @@ test('journal opens today after browsing future routine and calendar dates', asy
   await expect(page.locator('#text')).toHaveValue('Registro de hoje');
   await expect(page.getByRole('button', { name: 'Salvar registro' })).toBeEnabled();
 });
+
+test('one-day tasks and individual edits do not repeat changes', async ({ page }) => {
+  await page.goto('/');
+  await nav(page, 'Rotina').click();
+  await createTask(page, 'Série fictícia');
+  await page.getByRole('button', { name: 'Editar Série fictícia' }).first().click();
+  await page.locator('input[name="scope"][value="single"]').check();
+  await page.locator('#tn').fill('Somente esta ocorrência');
+  await page.getByRole('button', { name: 'Salvar tarefa' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Concluir Somente esta ocorrência' })).toBeVisible();
+  await page.getByRole('button', { name: 'Nova tarefa' }).click();
+  await page.locator('#tn').fill('Avulsa fictícia');
+  await page.getByRole('radio', { name: 'Somente hoje' }).check();
+  await page.getByRole('button', { name: 'Salvar tarefa' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Concluir Avulsa fictícia' })).toBeVisible();
+  await page.getByRole('button', { name: 'Próximo dia' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Concluir Série fictícia' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Concluir Somente esta ocorrência' })).toHaveCount(0);
+  await expect(page.getByRole('checkbox', { name: 'Concluir Avulsa fictícia' })).toHaveCount(0);
+});
