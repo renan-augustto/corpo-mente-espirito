@@ -13,6 +13,7 @@ export default defineConfig({
         'src/services/calendar.mjs',
         'src/services/native-reminder-plan.mjs',
         'src/services/native-reminders.mjs',
+        'src/services/native-export.mjs',
         'src/views/html.mjs',
       ],
       reporter: ['text', 'html', 'json-summary'],

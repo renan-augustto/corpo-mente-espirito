@@ -18,7 +18,7 @@ import { createViews } from '../views/screens.mjs';
 import { esc, ico } from '../views/html.mjs';
 
 // The controller owns state, routing, browser events and side effects.
-export function startApp({ native = false, nativeReminders = null } = {}) {
+export function startApp({ native = false, nativeReminders = null, nativeExport = null } = {}) {
   const $ = (selector) => document.querySelector(selector);
   const host = location.hostname;
   let environment = 'Ambiente local';
@@ -37,12 +37,14 @@ export function startApp({ native = false, nativeReminders = null } = {}) {
     // Fail closed: never overwrite an unreadable existing backup with a fresh routine.
     $('#main').innerHTML =
       `<section class="card"><h1>Não foi possível abrir seus dados</h1><p>Seus dados não foram substituídos. Exporte a cópia original antes de tentar restaurar o aplicativo.</p><div class="row"><button id="recover-raw">Exportar cópia original</button><button id="retry-load">Tentar novamente</button></div><p id="recovery-status" role="status"></p></section>`;
-    $('#recover-raw').addEventListener('click', () => {
+    $('#recover-raw').addEventListener('click', async () => {
       try {
         const raw = localStorage.getItem(key);
         if (raw === null) throw Error('Nenhuma cópia disponível.');
-        download('tres-pilares-backup-recuperacao.json', raw, 'application/json');
-        $('#recovery-status').textContent = 'Cópia original exportada.';
+        await download('tres-pilares-backup-recuperacao.json', raw, 'application/json');
+        $('#recovery-status').textContent = native
+          ? 'Escolha um destino seguro para a cópia original.'
+          : 'Cópia original exportada.';
       } catch {
         $('#recovery-status').textContent = 'Não foi possível ler a cópia original.';
       }
@@ -143,7 +145,12 @@ export function startApp({ native = false, nativeReminders = null } = {}) {
   function replaceTask(old, next) {
     modelReplaceTask(state, old, next);
   }
-  function download(name, text, mime) {
+  async function download(name, text, mime) {
+    if (native) {
+      if (!nativeExport) throw Error('Exportação nativa indisponível.');
+      await nativeExport.exportFile(name, text);
+      return;
+    }
     let url = URL.createObjectURL(new Blob([text], { type: mime })),
       a = document.createElement('a');
     a.href = url;
@@ -151,9 +158,13 @@ export function startApp({ native = false, nativeReminders = null } = {}) {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function ics() {
-    download('rotina-30-dias.ics', buildCalendar(state), 'text/calendar;charset=utf-8');
-    toast('Calendário exportado. Importe no aplicativo de calendário.');
+  async function ics() {
+    await download('rotina-30-dias.ics', buildCalendar(state), 'text/calendar;charset=utf-8');
+    toast(
+      native
+        ? 'Confira se o calendário foi salvo no destino escolhido.'
+        : 'Calendário exportado. Importe no aplicativo de calendário.',
+    );
   }
   function refreshNativeReminders() {
     if (!nativeReminders) return;
@@ -228,10 +239,17 @@ export function startApp({ native = false, nativeReminders = null } = {}) {
         go('diario');
         break;
       case 'ics':
-        ics();
+        await ics();
         break;
       case 'backup':
-        download('tres-pilares-backup.json', JSON.stringify(state, null, 2), 'application/json');
+        if (
+          native &&
+          !confirm(
+            'O backup contém dados pessoais sem criptografia. Escolha um destino seguro. Continuar?',
+          )
+        )
+          break;
+        await download('tres-pilares-backup.json', JSON.stringify(state, null, 2), 'application/json');
         break;
       case 'import':
         $('#import').click();
