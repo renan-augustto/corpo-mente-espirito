@@ -1,23 +1,23 @@
 # Roadmap oficial — Corpo, Mente & Espírito
 
-Decisões consolidadas em 27/11/2026. As Issues são a fonte de trabalho e critérios de aceitação; este documento é o índice de escopo. Mudanças de escopo exigem aprovação do proprietário e atualização de ambos. Nenhum item planejado implica implementação concluída.
+Decisões consolidadas em 27/11/2026, atualizadas em 29/11/2026. As Issues são a fonte de trabalho e critérios de aceitação; este documento é o índice de escopo. Mudanças de escopo exigem aprovação do proprietário e atualização de ambos. Nenhum item planejado implica implementação concluída.
 
-| Versão | Issues   | Entrega                                                      |
-| ------ | -------- | ------------------------------------------------------------ |
-| 1.0    | —        | PWA inicial; sete cenários de aceitação manual aprovados     |
-| 1.0.1  | #1, #3   | Refatoração MVC e CI/CD, regressão e ambientes               |
-| 1.1    | #2       | Capacitor Android/iOS, notificações nativas                  |
-| 1.2    | #8       | Armazenamento local seguro, migração                         |
-| 1.3    | #9       | Manual e guiado offline                                      |
-| 1.4    | #5       | Login Google/Apple opcional, cadastro mínimo                 |
-| 1.5    | #10      | Backup pessoal Drive/iCloud, sujeito a viabilidade           |
-| 1.6    | #7       | Conselheiro adaptativo BYOK, aprovação da rotina             |
-| 1.7    | #11, #12 | Cloudflare, licenças, beta gratuito e flags                  |
-| 1.8    | #4, #6   | Biblioteca, filosofia, projetos, calendário                  |
-| 1.9    | #13      | Auditoria final de segurança, privacidade e conformidade     |
-| 2.0    | #14      | Lançamento comercial aprovado                                |
-| 2.1    | #15      | Indicações e recompensas                                     |
-| 3.0    | #16–#19  | Subtarefas extensíveis, treino, estudo por PDF e IA avançada |
+| Versão | Issues   | Entrega                                                             |
+| ------ | -------- | ------------------------------------------------------------------- |
+| 1.0    | —        | PWA inicial; sete cenários de aceitação manual aprovados            |
+| 1.0.1  | #1, #3   | Refatoração MVC e CI/CD, regressão e ambientes                      |
+| 1.1    | #2       | Capacitor Android/iOS, notificações nativas                         |
+| 1.2    | #8       | Armazenamento local seguro, migração                                |
+| 1.3    | #9       | Manual e guiado offline                                             |
+| 1.4    | #5       | Login Google/Apple opcional, cadastro mínimo                        |
+| 1.5    | #10      | Backup pessoal Drive/iCloud, sujeito a viabilidade                  |
+| 1.6    | #7       | Conselheiro adaptativo BYOK, aprovação da rotina                    |
+| 1.7    | #11, #12 | Cloudflare, licenças, beta gratuito e flags                         |
+| 1.8    | #4, #6   | Biblioteca, filosofia, projetos, agenda unificada Google/Microsoft  |
+| 1.9    | #13      | Auditoria final de segurança, privacidade e conformidade            |
+| 2.0    | #14      | Lançamento comercial aprovado                                       |
+| 2.1    | #15      | Indicações e recompensas                                            |
+| 3.0    | #16–#19  | Subtarefas, treino, estudo por PDF, IA avançada e agenda adaptativa |
 
 ## Requisitos permanentes
 
@@ -37,14 +37,22 @@ Decisões consolidadas em 27/11/2026. As Issues são a fonte de trabalho e crit�
 - Gemini/OpenAI/Claude e outros por adaptadores, BYOK sujeito a segurança e termos; não assumir que login Google concede acesso ao Gemini. Integrações precisam de homologação individual.
 - GitHub Pages apenas validação não comercial enquanto infraestrutura comercial não estiver pronta.
 
-## Escopo ativo: 1.0.1
+## Estado da entrega e próximo escopo
 
-Somente #1 e #3. Sem login, IA, pagamentos, migração SQLite, módulos novos ou alterações comerciais nesta entrega. Preservar schema v1, chave cme-v1 e exportação JSON. Corrigir histórico no dia de edição/encerramento/replanejamento com regressões explícitas; validar sete fluxos aceitos, calendário, offline e instalação. Promover apenas após testes e aprovação do proprietário. Não expor informações pessoais no repositório público.
+v1.0.1 web publicada em produção no commit 99b75b9, com UAT #24/#25, CI e smoke #22 aprovados pelo proprietário. Preservação de dados reais preexistentes no PC durante atualização não confirmada manualmente; testar em próxima promoção. #1 e #3 ainda abertas no GitHub; #3 inclui pendências de publicação nativa e rollback não ensaiado. Próximo escopo: v1.1 (#2), Capacitor, Android, preparação iOS e notificações locais; nenhuma implementação nova nesta revisão de planejamento.
+
+## Agenda unificada — v1.8 (#6)
+
+Integração opcional Google Calendar e Microsoft Graph/Outlook/Exchange (calendário utilizado pelo Teams quando permitido), com identificação explícita de origem e natureza corporativa. Leitura por padrão; escrita desligada por conta/calendário, habilitada somente com opção do usuário, OAuth adicional e políticas do provedor. Sincronização bidirecional autorizada, proteção de reuniões com convidados, confirmação de alterações externas, resolução de conflitos, deduplicação, horários livres e alertas locais configuráveis. Não alterar reuniões automaticamente. Atualizações com app fechado dependem de viabilidade e restrições de plataforma; sem promessa de tempo real, sem chat ou chamadas. Dados e tokens não persistidos em backend próprio, nem enviados automaticamente à IA. Preservar ICS e offline. Na v3.0 (#19), sugestões adaptativas por IA com revisão humana, minimização e consentimento; não modificar eventos externos automaticamente.
+
+## Estratégia comercial
+
+[COMERCIALIZACAO.md](COMERCIALIZACAO.md): posicionamento, mensagem de divulgação, experimentos voluntários de beta e hipóteses econômicas. Validação de mercado pode ocorrer em paralelo ao desenvolvimento, sem ativar cobrança ou modificar a ordem das versões.
 
 ## Governança de qualidade
 
-Manual: [MANUAL_USUARIO.md](MANUAL_USUARIO.md). Processo: [QUALIDADE_E_HOMOLOGACAO.md](QUALIDADE_E_HOMOLOGACAO.md). Cada Issue possui DoD e responsabilidades do proprietário; UATs do sprint: #21 e #22. Não ampliam escopo funcional.
+Manual: [MANUAL_USUARIO.md](MANUAL_USUARIO.md). Processo: [QUALIDADE_E_HOMOLOGACAO.md](QUALIDADE_E_HOMOLOGACAO.md). Cada Issue possui DoD e responsabilidades do proprietário; UATs anteriores: #21, #22, #24 e #25. Não ampliam escopo funcional.
 
 ## Hospedagem web antecipada
 
-[Configuração de hospedagem e homologação](HOSPEDAGEM.md): Cloudflare Pages conectado, primeiro deploy main informado pelo proprietário, preview e CI ainda a validar. GitHub Pages legado mantido durante a transição.
+[Configuração de hospedagem e homologação](HOSPEDAGEM.md): Cloudflare Pages conectado, produção e staging validados; CI aprovado e main protegida. GitHub Pages legado mantido durante a transição.
