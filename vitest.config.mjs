@@ -11,6 +11,8 @@ export default defineConfig({
         'src/utils/**/*.mjs',
         'src/services/storage.mjs',
         'src/services/calendar.mjs',
+        'src/services/native-reminder-plan.mjs',
+        'src/services/native-reminders.mjs',
         'src/views/html.mjs',
       ],
       reporter: ['text', 'html', 'json-summary'],

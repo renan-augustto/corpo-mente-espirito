@@ -18,7 +18,7 @@ import { createViews } from '../views/screens.mjs';
 import { esc, ico } from '../views/html.mjs';
 
 // The controller owns state, routing, browser events and side effects.
-export function startApp({ native = false } = {}) {
+export function startApp({ native = false, nativeReminders = null } = {}) {
   const $ = (selector) => document.querySelector(selector);
   const host = location.hostname;
   let environment = 'Ambiente local';
@@ -66,6 +66,7 @@ export function startApp({ native = false } = {}) {
   function save() {
     try {
       persistState(localStorage, state);
+      if (nativeReminders) refreshNativeReminders();
       return true;
     } catch {
       toast('Não foi possível salvar. Exporte seus dados em Ajustes.');
@@ -82,6 +83,7 @@ export function startApp({ native = false } = {}) {
     getState: () => state,
     getSelected: () => selected,
     getMonth: () => month,
+    native,
   });
   function render() {
     const previousRoute = route;
@@ -153,8 +155,15 @@ export function startApp({ native = false } = {}) {
     download('rotina-30-dias.ics', buildCalendar(state), 'text/calendar;charset=utf-8');
     toast('Calendário exportado. Importe no aplicativo de calendário.');
   }
+  function refreshNativeReminders() {
+    if (!nativeReminders) return;
+    nativeReminders.sync(state).catch(() => {
+      toast('Não foi possível sincronizar os lembretes nativos. Confira as permissões.');
+    });
+  }
   function remind() {
-    notifyDue(state, toast, save);
+    if (native) refreshNativeReminders();
+    else notifyDue(state, toast, save);
   }
   function go(r) {
     if (location.hash === '#' + r) render();
@@ -247,7 +256,18 @@ export function startApp({ native = false } = {}) {
         break;
       case 'permission':
         if (native) {
-          toast('Notificações nativas ainda não disponíveis neste build de teste.');
+          if (!nativeReminders) break;
+          try {
+            const permission = await nativeReminders.requestPermission();
+            refreshNativeReminders();
+            toast(
+              permission === 'granted'
+                ? 'Permissão concedida. Ative os lembretes no aplicativo.'
+                : 'Permissão não concedida. Confira as configurações do dispositivo.',
+            );
+          } catch {
+            toast('Não foi possível pedir permissão.');
+          }
           break;
         }
         if (!('Notification' in window)) {
@@ -428,7 +448,7 @@ export function startApp({ native = false } = {}) {
     if (!document.hidden) remind();
   });
   render();
-  setInterval(remind, 15000);
+  if (!native) setInterval(remind, 15000);
   remind();
   if (!native && 'serviceWorker' in navigator && location.protocol !== 'file:')
     navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker:', e));

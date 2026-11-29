@@ -1,6 +1,7 @@
-import { cp, mkdir, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, rm } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { build } from 'esbuild';
 
 const mobile = dirname(fileURLToPath(import.meta.url));
 const root = resolve(mobile, '..');
@@ -12,7 +13,10 @@ await mkdir(output, { recursive: true });
 for (const name of ['index.html', 'style.css', 'manifest.webmanifest', 'src', 'icons']) {
   await cp(resolve(root, name), resolve(output, name), { recursive: true });
 }
-await writeFile(
-  resolve(output, 'app.js'),
-  "import { startApp } from './src/controllers/app.mjs';\n\nstartApp({ native: true });\n",
-);
+await build({
+  entryPoints: [resolve(mobile, 'entry.mjs')],
+  bundle: true,
+  format: 'esm',
+  platform: 'browser',
+  outfile: resolve(output, 'app.js'),
+});
