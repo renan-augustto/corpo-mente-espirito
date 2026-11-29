@@ -18,7 +18,7 @@ import { createViews } from '../views/screens.mjs';
 import { esc, ico } from '../views/html.mjs';
 
 // The controller owns state, routing, browser events and side effects.
-export function startApp() {
+export function startApp({ native = false } = {}) {
   const $ = (selector) => document.querySelector(selector);
   const host = location.hostname;
   let environment = 'Ambiente local';
@@ -27,7 +27,7 @@ export function startApp() {
   } else if (host.endsWith('.corpo-mente-espirito.pages.dev')) {
     environment = 'Homologação';
   }
-  $('#app-version').textContent = 'v1.0.1 · ' + environment;
+  $('#app-version').textContent = native ? 'v1.1-dev · Homologação nativa' : 'v1.0.1 · ' + environment;
   let state;
   try {
     state = loadState(localStorage);
@@ -244,6 +244,10 @@ export function startApp() {
         });
         break;
       case 'permission':
+        if (native) {
+          toast('Notificações nativas ainda não disponíveis neste build de teste.');
+          break;
+        }
         if (!('Notification' in window)) {
           toast('Este navegador não oferece notificações web. Use o calendário.');
           break;
@@ -260,6 +264,10 @@ export function startApp() {
         }
         break;
       case 'install':
+        if (native) {
+          toast('Aplicativo nativo já instalado.');
+          break;
+        }
         if (installPrompt) {
           await installPrompt.prompt();
           installPrompt = null;
@@ -420,6 +428,6 @@ export function startApp() {
   render();
   setInterval(remind, 15000);
   remind();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:')
+  if (!native && 'serviceWorker' in navigator && location.protocol !== 'file:')
     navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker:', e));
 }

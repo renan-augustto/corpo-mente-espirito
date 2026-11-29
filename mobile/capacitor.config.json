@@ -1,0 +1,10 @@
+{
+  "appId": "br.com.cme.homologacao",
+  "appName": "CME Homologação",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "iosScheme": "capacitor",
+    "hostname": "localhost"
+  }
+}
