@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fresh, task } from '../../src/models/routine.mjs';
-import { createNativeReminderService, desiredNotifications } from '../../src/services/native-reminders.mjs';
+import {
+  createNativeReminderService,
+  desiredNotifications,
+} from '../../src/services/native-reminders.mjs';
 
 const now = new Date(2026, 10, 30, 8);
 const day = '2026-11-30';
