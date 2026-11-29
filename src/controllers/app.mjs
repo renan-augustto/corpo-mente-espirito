@@ -27,7 +27,9 @@ export function startApp({ native = false } = {}) {
   } else if (host.endsWith('.corpo-mente-espirito.pages.dev')) {
     environment = 'Homologação';
   }
-  $('#app-version').textContent = native ? 'v1.1-dev · Homologação nativa' : 'v1.0.1 · ' + environment;
+  $('#app-version').textContent = native
+    ? 'v1.1-dev · Homologação nativa'
+    : 'v1.0.1 · ' + environment;
   let state;
   try {
     state = loadState(localStorage);

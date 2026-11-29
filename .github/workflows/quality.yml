@@ -41,7 +41,7 @@ jobs:
         if: failure()
         run: |
           npm run format
-          git diff -- src/controllers/app.mjs tests/e2e/routine.spec.mjs
+          git diff --exit-code
   e2e:
     runs-on: ubuntu-latest
     steps:
