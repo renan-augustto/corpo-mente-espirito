@@ -1,5 +1,5 @@
 'use strict';
-const CACHE = 'tres-pilares-v1.0.1-refactor.7',
+const CACHE = 'tres-pilares-v1.1-uat.1',
   ASSETS = [
     './',
     './index.html',

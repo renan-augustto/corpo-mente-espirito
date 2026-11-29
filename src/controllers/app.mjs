@@ -6,6 +6,9 @@ import {
   validate,
   task,
   isActive,
+  isOneOff,
+  oneOff,
+  replaceOccurrence,
   retire as modelRetire,
   replaceTask as modelReplaceTask,
   replacePlan,
@@ -18,7 +21,7 @@ import { createViews } from '../views/screens.mjs';
 import { esc, ico } from '../views/html.mjs';
 
 // The controller owns state, routing, browser events and side effects.
-export function startApp() {
+export function startApp({ native = false, nativeReminders = null, nativeExport = null } = {}) {
   const $ = (selector) => document.querySelector(selector);
   const host = location.hostname;
   let environment = 'Ambiente local';
@@ -27,7 +30,9 @@ export function startApp() {
   } else if (host.endsWith('.corpo-mente-espirito.pages.dev')) {
     environment = 'Homologação';
   }
-  $('#app-version').textContent = 'v1.0.1 · ' + environment;
+  $('#app-version').textContent = native
+    ? 'v1.1-dev · Homologação nativa'
+    : 'v1.0.1 · ' + environment;
   let state;
   try {
     state = loadState(localStorage);
@@ -35,12 +40,14 @@ export function startApp() {
     // Fail closed: never overwrite an unreadable existing backup with a fresh routine.
     $('#main').innerHTML =
       `<section class="card"><h1>Não foi possível abrir seus dados</h1><p>Seus dados não foram substituídos. Exporte a cópia original antes de tentar restaurar o aplicativo.</p><div class="row"><button id="recover-raw">Exportar cópia original</button><button id="retry-load">Tentar novamente</button></div><p id="recovery-status" role="status"></p></section>`;
-    $('#recover-raw').addEventListener('click', () => {
+    $('#recover-raw').addEventListener('click', async () => {
       try {
         const raw = localStorage.getItem(key);
         if (raw === null) throw Error('Nenhuma cópia disponível.');
-        download('tres-pilares-backup-recuperacao.json', raw, 'application/json');
-        $('#recovery-status').textContent = 'Cópia original exportada.';
+        await download('tres-pilares-backup-recuperacao.json', raw, 'application/json');
+        $('#recovery-status').textContent = native
+          ? 'Escolha um destino seguro para a cópia original.'
+          : 'Cópia original exportada.';
       } catch {
         $('#recovery-status').textContent = 'Não foi possível ler a cópia original.';
       }
@@ -64,6 +71,7 @@ export function startApp() {
   function save() {
     try {
       persistState(localStorage, state);
+      if (nativeReminders) refreshNativeReminders();
       return true;
     } catch {
       toast('Não foi possível salvar. Exporte seus dados em Ajustes.');
@@ -80,6 +88,7 @@ export function startApp() {
     getState: () => state,
     getSelected: () => selected,
     getMonth: () => month,
+    native,
   });
   function render() {
     const previousRoute = route;
@@ -122,8 +131,8 @@ export function startApp() {
     if (!d.open) d.showModal();
     body.scrollTop = 0;
   }
-  function taskDialog(id) {
-    dialog(views.taskDialog(id));
+  function taskDialog(id, day) {
+    dialog(views.taskDialog(id, day));
   }
   function question() {
     dialog(views.question());
@@ -136,10 +145,12 @@ export function startApp() {
   function retire(t) {
     modelRetire(state, t);
   }
-  function replaceTask(old, next) {
-    modelReplaceTask(state, old, next);
-  }
-  function download(name, text, mime) {
+  async function download(name, text, mime) {
+    if (native) {
+      if (!nativeExport) throw Error('Exportação nativa indisponível.');
+      await nativeExport.exportFile(name, text);
+      return;
+    }
     let url = URL.createObjectURL(new Blob([text], { type: mime })),
       a = document.createElement('a');
     a.href = url;
@@ -147,12 +158,23 @@ export function startApp() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  function ics() {
-    download('rotina-30-dias.ics', buildCalendar(state), 'text/calendar;charset=utf-8');
-    toast('Calendário exportado. Importe no aplicativo de calendário.');
+  async function ics() {
+    await download('rotina-30-dias.ics', buildCalendar(state), 'text/calendar;charset=utf-8');
+    toast(
+      native
+        ? 'Confira se o calendário foi salvo no destino escolhido.'
+        : 'Calendário exportado. Importe no aplicativo de calendário.',
+    );
+  }
+  function refreshNativeReminders() {
+    if (!nativeReminders) return;
+    nativeReminders.sync(state).catch(() => {
+      toast('Não foi possível sincronizar os lembretes nativos. Confira as permissões.');
+    });
   }
   function remind() {
-    notifyDue(state, toast, save);
+    if (native) refreshNativeReminders();
+    else notifyDue(state, toast, save);
   }
   function go(r) {
     if (location.hash === '#' + r) render();
@@ -217,10 +239,21 @@ export function startApp() {
         go('diario');
         break;
       case 'ics':
-        ics();
+        await ics();
         break;
       case 'backup':
-        download('tres-pilares-backup.json', JSON.stringify(state, null, 2), 'application/json');
+        if (
+          native &&
+          !confirm(
+            'O backup contém dados pessoais sem criptografia. Escolha um destino seguro. Continuar?',
+          )
+        )
+          break;
+        await download(
+          'tres-pilares-backup.json',
+          JSON.stringify(state, null, 2),
+          'application/json',
+        );
         break;
       case 'import':
         $('#import').click();
@@ -244,6 +277,21 @@ export function startApp() {
         });
         break;
       case 'permission':
+        if (native) {
+          if (!nativeReminders) break;
+          try {
+            const permission = await nativeReminders.requestPermission();
+            refreshNativeReminders();
+            toast(
+              permission === 'granted'
+                ? 'Permissão concedida. Ative os lembretes no aplicativo.'
+                : 'Permissão não concedida. Confira as configurações do dispositivo.',
+            );
+          } catch {
+            toast('Não foi possível pedir permissão.');
+          }
+          break;
+        }
         if (!('Notification' in window)) {
           toast('Este navegador não oferece notificações web. Use o calendário.');
           break;
@@ -260,6 +308,10 @@ export function startApp() {
         }
         break;
       case 'install':
+        if (native) {
+          toast('Aplicativo nativo já instalado.');
+          break;
+        }
         if (installPrompt) {
           await installPrompt.prompt();
           installPrompt = null;
@@ -278,7 +330,7 @@ export function startApp() {
       return;
     }
     if (b.dataset.edit) {
-      taskDialog(b.dataset.edit);
+      taskDialog(b.dataset.edit, b.dataset.occurrence);
       return;
     }
     if (b.dataset.delete) {
@@ -320,6 +372,15 @@ export function startApp() {
     } else if (el.id === 'selected-date' && validDate(el.value)) {
       selected = route === 'diario' && el.value > today() ? today() : el.value;
       render();
+    } else if (el.name === 'scope') {
+      const repeat = $('#repeat-days');
+      if (repeat) {
+        repeat.hidden = el.value === 'single';
+        repeat.disabled = el.value === 'single';
+      }
+    } else if (el.id === 'show-task-names') {
+      state.showTaskNames = el.checked;
+      save();
     } else if (el.id === 'reminders') {
       state.reminders = el.checked;
       save();
@@ -366,20 +427,39 @@ export function startApp() {
       return;
     }
     if (form.id === 'task-form') {
+      const old = state.tasks.find((x) => x.id === form.dataset.id);
+      const scope = f.get('scope');
+      if (!['single', 'series'].includes(scope)) {
+        toast('Escolha quais ocorrências deseja alterar.');
+        return;
+      }
+      const day = form.dataset.occurrence || today();
+      const single = scope === 'single' || (old && isOneOff(old));
       let t = task(
         f.get('name').trim(),
         f.get('pillar'),
         f.get('time'),
         Number(f.get('minutes')),
-        f.getAll('days').map(Number),
+        single ? [dateObj(day).getDay()] : f.getAll('days').map(Number),
       );
       t.reminder = f.has('reminder');
+      if (single) t = oneOff(t, old ? day : today());
       if (!validTask(t)) {
         toast('Preencha o nome, horário, duração e pelo menos um dia.');
         return;
       }
-      let old = state.tasks.find((x) => x.id === form.dataset.id);
-      replaceTask(old, t);
+      if (old && single) {
+        if (!replaceOccurrence(state, old, t, day)) {
+          toast('Não foi possível alterar esta ocorrência. Confira a data e o histórico.');
+          return;
+        }
+      } else {
+        modelReplaceTask(state, old, t, old ? day : today());
+      }
+      if (single && !old) {
+        selected = today();
+        month = dateObj(selected);
+      }
       const saved = save();
       $('#dialog').close();
       render();
@@ -418,8 +498,8 @@ export function startApp() {
     if (!document.hidden) remind();
   });
   render();
-  setInterval(remind, 15000);
+  if (!native) setInterval(remind, 15000);
   remind();
-  if ('serviceWorker' in navigator && location.protocol !== 'file:')
+  if (!native && 'serviceWorker' in navigator && location.protocol !== 'file:')
     navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker:', e));
 }

@@ -7,12 +7,13 @@ import {
   stat as modelStat,
   percentage,
   isActive,
+  isOneOff,
   phase,
 } from '../models/routine.mjs';
 import { esc, ico, btn, heading } from './html.mjs';
 
 // Presentation reads controller state through explicit dependencies, without mutating it.
-export function createViews({ getState, getSelected, getMonth }) {
+export function createViews({ getState, getSelected, getMonth, native = false }) {
   const due = (k) => modelDue(getState(), k);
   const isDone = (t, k) => modelIsDone(getState(), t, k);
   const stat = (k, p) => modelStat(getState(), k, p);
@@ -28,7 +29,7 @@ export function createViews({ getState, getSelected, getMonth }) {
       ? ts
           .map(
             (t) =>
-              `<div class="task pillar ${t.pillar} ${isDone(t, k) ? 'done' : ''}"><input type="checkbox" aria-label="Concluir ${esc(t.name)}" data-toggle="${esc(t.id)}" data-date="${k}" ${isDone(t, k) ? 'checked' : ''} ${k > today() ? 'disabled' : ''}><span class="pillar-icon" title="${pillars[t.pillar]}">${ico(t.pillar)}</span><div><div class="task-name">${esc(t.name)}</div><div class="task-meta">${t.time} · ${t.minutes} min · ${pillars[t.pillar]}${t.reminder ? ' · lembrete' : ''}</div></div>${edit && isActive(t) ? `<div class="task-actions"><button class="icon-btn" title="Editar ${esc(t.name)}" aria-label="Editar ${esc(t.name)}" data-edit="${esc(t.id)}">${ico('edit')}</button><button class="icon-btn danger" title="Encerrar tarefa" aria-label="Encerrar ${esc(t.name)}" data-delete="${esc(t.id)}">${ico('trash')}</button></div>` : ''}</div>`,
+              `<div class="task pillar ${t.pillar} ${isDone(t, k) ? 'done' : ''}"><input type="checkbox" aria-label="Concluir ${esc(t.name)}" data-toggle="${esc(t.id)}" data-date="${k}" ${isDone(t, k) ? 'checked' : ''} ${k > today() ? 'disabled' : ''}><span class="pillar-icon" title="${pillars[t.pillar]}">${ico(t.pillar)}</span><div><div class="task-name">${esc(t.name)}</div><div class="task-meta">${t.time} · ${t.minutes} min · ${pillars[t.pillar]}${t.reminder ? ' · lembrete' : ''}</div></div>${edit && k >= today() && (isActive(t) || (isOneOff(t) && !isDone(t, k))) ? `<div class="task-actions"><button class="icon-btn" title="Editar ${esc(t.name)}" aria-label="Editar ${esc(t.name)}" data-edit="${esc(t.id)}" data-occurrence="${k}">${ico('edit')}</button><button class="icon-btn danger" title="Encerrar tarefa" aria-label="Encerrar ${esc(t.name)}" data-delete="${esc(t.id)}">${ico('trash')}</button></div>` : ''}</div>`,
           )
           .join('')
       : '<div class="empty">Nenhuma atividade planejada para este dia.</div>';
@@ -83,9 +84,9 @@ export function createViews({ getState, getSelected, getMonth }) {
         btn('Nova tarefa', 'new', 'primary', 'plus'),
       ) +
       `<div class="stack"><section class="card">${dateNav()}${taskRows(selected)}</section><section class="card"><h2>Modelos de tarefas</h2><p>Edite horários e dias de repetição. Alterações a partir de hoje preservam os registros anteriores.</p>${
-        state.tasks.filter((t) => isActive(t)).length
+        state.tasks.filter((t) => isActive(t) && !isOneOff(t)).length
           ? state.tasks
-              .filter((t) => isActive(t))
+              .filter((t) => isActive(t) && !isOneOff(t))
               .map(
                 (t) =>
                   `<div class="task pillar ${t.pillar}" style="grid-template-columns:38px minmax(0,1fr) auto"><span class="pillar-icon">${ico(t.pillar)}</span><div><div class="task-name">${esc(t.name)}</div><div class="task-meta">${t.time} · ${t.days.map((d) => weekdays[d]).join(', ')}</div></div><div class="task-actions"><button class="icon-btn" aria-label="Editar ${esc(t.name)}" data-edit="${esc(t.id)}">${ico('edit')}</button><button class="icon-btn danger" aria-label="Encerrar ${esc(t.name)}" data-delete="${esc(t.id)}">${ico('trash')}</button></div></div>`,
@@ -198,22 +199,31 @@ export function createViews({ getState, getSelected, getMonth }) {
     const state = getState();
     return (
       heading('Ajustes', 'Controle seus dados, sua rotina e seus lembretes.') +
-      `<div class="stack"><section class="card"><h2>Personalização</h2><p>Recriar o plano preserva tarefas concluídas; se já concluiu alguma hoje, o novo plano começa amanhã. O questionário não faz diagnóstico.</p>${btn('Responder questionário', 'question', 'primary')}${' '}${btn('Alterar nome', 'profile')}</section><section class="card"><h2>Notificações e instalação</h2><p>Lembretes são verificados enquanto a página está aberta e ativa. Navegadores podem suspender a aba; não há push em segundo plano nem garantia de alarme com o app fechado.</p><label class="checkline"><input type="checkbox" id="reminders" ${state.reminders ? 'checked' : ''}> Ativar lembretes no aplicativo</label><div class="row">${btn('Permitir notificações', 'permission', '', 'bell')}${btn('Instalar aplicativo', 'install')}${btn('Exportar calendário', 'ics', '', 'download')}</div><p class="footnote">No iPhone: Safari → Compartilhar → Adicionar à Tela de Início. No Android/desktop, use o menu de instalação do navegador.</p></section><section class="card"><h2>Dados e privacidade</h2><p>Não há conta nem servidor de dados. Registros ficam no armazenamento local deste navegador, sem criptografia adicional ou sincronização. Não use em dispositivo compartilhado sem proteção. A limpeza dos dados do navegador pode apagar seu histórico.</p><div class="row">${btn('Exportar backup', 'backup', '', 'download')}<label><input type="file" accept=".json,application/json" id="import" class="hidden"><button type="button" data-action="import">Importar backup ou rotina</button></label>${btn('Apagar todos os dados', 'reset', 'danger')}</div></section><section class="card"><h2>Sobre o plano</h2><p>Fundação (1–7), Estabilização (8–21), Reconstrução (22–45) e Desenvolvimento (46–90). Ajuste a carga conforme seu contexto, não automaticamente.</p><p>Este aplicativo não substitui orientação médica, psicológica ou financeira. Cansaço persistente ou sofrimento emocional merecem avaliação profissional.</p></section></div>`
+      `<div class="stack"><section class="card"><h2>Personalização</h2><p>Recriar o plano preserva tarefas concluídas; se já concluiu alguma hoje, o novo plano começa amanhã. O questionário não faz diagnóstico.</p>${btn('Responder questionário', 'question', 'primary')}${' '}${btn('Alterar nome', 'profile')}</section><section class="card"><h2>Notificações e instalação</h2><p>${native ? 'Lembretes locais: até 48 ocorrências nos próximos 30 dias, renovadas ao abrir o app. Horários podem sofrer atraso por restrições do sistema. Permita notificações e mantenha os lembretes ativos.' : 'Lembretes são verificados enquanto a página está aberta e ativa. Navegadores podem suspender a aba; não há push em segundo plano nem garantia de alarme com o app fechado.'}</p><label class="checkline"><input type="checkbox" id="reminders" ${state.reminders ? 'checked' : ''}> Ativar lembretes no aplicativo</label>${native ? `<label class="checkline"><input type="checkbox" id="show-task-names" ${state.showTaskNames ? 'checked' : ''}> Mostrar nome da tarefa nas notificações</label><p class="footnote">Se ativado, o nome poderá aparecer na tela bloqueada conforme as configurações do Android ou iOS.</p>` : ''}<div class="row">${btn('Permitir notificações', 'permission', '', 'bell')}${native ? '' : btn('Instalar aplicativo', 'install')}${btn('Exportar calendário', 'ics', '', 'download')}</div>${native ? '' : '<p class="footnote">No iPhone: Safari → Compartilhar → Adicionar à Tela de Início. No Android/desktop, use o menu de instalação do navegador.</p>'}</section><section class="card"><h2>Dados e privacidade</h2><p>Não há conta nem servidor de dados. Registros ficam no armazenamento local ${native ? 'deste aplicativo' : 'deste navegador'}, sem criptografia adicional ou sincronização. Não use em dispositivo compartilhado sem proteção. ${native ? 'Desinstalar ou limpar os dados do aplicativo pode apagar seu histórico. Exporte para um destino seguro; o backup não é criptografado.' : 'A limpeza dos dados do navegador pode apagar seu histórico.'}</p><div class="row">${btn('Exportar backup', 'backup', '', 'download')}<label><input type="file" accept=".json,application/json" id="import" class="hidden"><button type="button" data-action="import">Importar backup ou rotina</button></label>${btn('Apagar todos os dados', 'reset', 'danger')}</div></section><section class="card"><h2>Sobre o plano</h2><p>Fundação (1–7), Estabilização (8–21), Reconstrução (22–45) e Desenvolvimento (46–90). Ajuste a carga conforme seu contexto, não automaticamente.</p><p>Este aplicativo não substitui orientação médica, psicológica ou financeira. Cansaço persistente ou sofrimento emocional merecem avaliação profissional.</p></section></div>`
     );
   }
-  function taskDialog(id) {
+  function taskDialog(id, occurrence = today()) {
     const state = getState();
-    const selected = getSelected();
-    let t = state.tasks.find((x) => x.id === id) || task('', 'body', '09:00', 15);
+    const t = state.tasks.find((x) => x.id === id) || task('', 'body', '09:00', 15);
+    const singleOnly = !!id && isOneOff(t);
+    const day = singleOnly ? t.start : occurrence;
+    const canSingle = !id || (due(day).some((item) => item.id === id) && !isDone(t, day));
+    const scope = singleOnly
+      ? '<input type="hidden" name="scope" value="single"><p>Esta tarefa não se repete.</p>'
+      : `<fieldset><legend>${id ? 'Quais ocorrências alterar?' : 'Frequência'}</legend>${
+          canSingle
+            ? `<label class="checkline"><input type="radio" name="scope" value="single" required> ${id ? 'Somente este dia (' + fmt(day) + ')' : 'Somente hoje'}</label>`
+            : ''
+        }<label class="checkline"><input type="radio" name="scope" value="series" ${!id || !canSingle ? 'checked' : ''} required> ${id ? 'Todas as ocorrências futuras' : 'Repetir nos dias escolhidos'}</label></fieldset>`;
     return {
       title: id ? 'Editar tarefa' : 'Nova tarefa',
-      body: `<form id="task-form" data-id="${id ? esc(id) : ''}"><div class="field"><label for="tn">Nome da tarefa</label><input id="tn" name="name" required maxlength="150" value="${esc(t.name)}"></div><div class="field"><label for="tp">Pilar</label><select id="tp" name="pillar">${Object.entries(
+      body: `<form id="task-form" data-id="${id ? esc(id) : ''}" data-occurrence="${day}"><div class="field"><label for="tn">Nome da tarefa</label><input id="tn" name="name" required maxlength="150" value="${esc(t.name)}"></div><div class="field"><label for="tp">Pilar</label><select id="tp" name="pillar">${Object.entries(
         pillars,
       )
         .map(([k, v]) => `<option value="${k}" ${k === t.pillar ? 'selected' : ''}>${v}</option>`)
         .join(
           '',
-        )}</select></div><div class="grid2"><div class="field"><label for="tt">Horário</label><input id="tt" name="time" type="time" required value="${t.time}"></div><div class="field"><label for="tm">Duração (min)</label><input id="tm" name="minutes" type="number" required min="1" max="720" value="${t.minutes}"></div></div><fieldset><legend>Repetir nos dias</legend><div class="days">${weekdays.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${t.days.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div></fieldset><label class="checkline"><input type="checkbox" name="reminder" ${t.reminder ? 'checked' : ''}> Lembrete no horário</label><p class="footnote">Alterações valem a partir de hoje; tarefas já concluídas hoje mantêm o registro e a edição vale a partir de amanhã.</p><button type="submit" class="primary">Salvar tarefa</button></form>`,
+        )}</select></div><div class="grid2"><div class="field"><label for="tt">Horário</label><input id="tt" name="time" type="time" required value="${t.time}"></div><div class="field"><label for="tm">Duração (min)</label><input id="tm" name="minutes" type="number" required min="1" max="720" value="${t.minutes}"></div></div>${scope}<fieldset id="repeat-days" ${singleOnly ? 'hidden disabled' : ''}><legend>Repetir nos dias (somente para recorrentes)</legend><div class="days">${weekdays.map((d, i) => `<label><input type="checkbox" name="days" value="${i}" ${t.days.includes(i) ? 'checked' : ''}>${d}</label>`).join('')}</div></fieldset><label class="checkline"><input type="checkbox" name="reminder" ${t.reminder ? 'checked' : ''}> Lembrete no horário</label><p class="footnote">Alterações em série preservam o histórico concluído. A opção de um dia mantém os outros dias sem alterações.</p><button type="submit" class="primary">Salvar tarefa</button></form>`,
     };
   }
   function question() {
