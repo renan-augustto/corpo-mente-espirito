@@ -10,6 +10,10 @@ Hipótese comercial: integrar a rotina pessoal aos compromissos já existentes r
 
 O baixo retorno de contatos no WhatsApp é um sinal exploratório, não uma amostra representativa nem prova de demanda ou rejeição. Tecnologia validada não equivale a produto validado.
 
+### Diferencial planejado: Diário → ação
+
+Hipótese a validar: transformar reflexões e intenções registradas pelo usuário em propostas de tarefas e lembretes, com horários compatíveis com a agenda, pode aumentar utilidade e retenção. Mensagem futura, somente após homologação: “Transforme suas reflexões em ações. Seus pensamentos em objetivos. Seus objetivos em uma rotina.” Análise de diário opcional e desligada por padrão, consentimento antes de compartilhar conteúdo, aceite/edição/rejeição individual, sem diagnóstico ou mudanças automáticas. Validar interesse, percepção de controle e disposição a pagar; enquadramento Free/PRO não definido. Não divulgar como recurso disponível hoje.
+
 ## Divulgação — aprendizados
 
 - Apresentar primeiro o problema e o benefício, não a lista de funcionalidades ou a tecnologia.

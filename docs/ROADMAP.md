@@ -11,7 +11,7 @@ Decisões consolidadas em 27/11/2026, atualizadas em 29/11/2026. As Issues são 
 | 1.3    | #9       | Manual e guiado offline                                             |
 | 1.4    | #5       | Login Google/Apple opcional, cadastro mínimo                        |
 | 1.5    | #10      | Backup pessoal Drive/iCloud, sujeito a viabilidade                  |
-| 1.6    | #7       | Conselheiro adaptativo BYOK, aprovação da rotina                    |
+| 1.6    | #7       | Conselheiro BYOK, Diário → ação e aprovação da rotina               |
 | 1.7    | #11, #12 | Cloudflare, licenças, beta gratuito e flags                         |
 | 1.8    | #4, #6   | Biblioteca, filosofia, projetos, agenda unificada Google/Microsoft  |
 | 1.9    | #13      | Auditoria final de segurança, privacidade e conformidade            |
@@ -44,6 +44,10 @@ v1.0.1 web publicada em produção no commit 99b75b9, com UAT #24/#25, CI e smok
 ## Agenda unificada — v1.8 (#6)
 
 Integração opcional Google Calendar e Microsoft Graph/Outlook/Exchange (calendário utilizado pelo Teams quando permitido), com identificação explícita de origem e natureza corporativa. Leitura por padrão; escrita desligada por conta/calendário, habilitada somente com opção do usuário, OAuth adicional e políticas do provedor. Sincronização bidirecional autorizada, proteção de reuniões com convidados, confirmação de alterações externas, resolução de conflitos, deduplicação, horários livres e alertas locais configuráveis. Não alterar reuniões automaticamente. Atualizações com app fechado dependem de viabilidade e restrições de plataforma; sem promessa de tempo real, sem chat ou chamadas. Dados e tokens não persistidos em backend próprio, nem enviados automaticamente à IA. Preservar ICS e offline. Na v3.0 (#19), sugestões adaptativas por IA com revisão humana, minimização e consentimento; não modificar eventos externos automaticamente.
+
+## Diário → ação — IA opcional (#7, #6, #19)
+
+Na v1.6, usuário escolhe entradas ou trechos do Diário e autoriza cada envio ao provedor BYOK. IA sugere tarefas e lembretes pontuais ou recorrentes, com datas, horários, duração e justificativa; disponibilidade e conflitos calculados localmente. Usuário aceita, edita ou rejeita individualmente; nenhuma criação automática. Análise desligada por padrão, sem diagnóstico ou envio de dados íntimos ao backend próprio. Na v1.8, considerar intervalos livres das agendas conectadas, sem transmitir conteúdo corporativo à IA por padrão. Na v3.0, análise longitudinal opt-in e replanejamento adaptativo com histórico de evolução, consentimento e aprovação. Não antecipar implementação para v1.1.
 
 ## Estratégia comercial
 
