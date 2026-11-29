@@ -249,7 +249,11 @@ export function startApp({ native = false, nativeReminders = null, nativeExport 
           )
         )
           break;
-        await download('tres-pilares-backup.json', JSON.stringify(state, null, 2), 'application/json');
+        await download(
+          'tres-pilares-backup.json',
+          JSON.stringify(state, null, 2),
+          'application/json',
+        );
         break;
       case 'import':
         $('#import').click();

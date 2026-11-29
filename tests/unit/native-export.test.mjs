@@ -10,7 +10,11 @@ function fixture() {
     writeFile: vi.fn(async () => ({ uri: 'file:///cache/cme-export/tres-pilares-backup.json' })),
   };
   const share = { share: vi.fn(async () => ({})) };
-  return { filesystem, share, service: createNativeExportService(filesystem, share, 'CACHE', 'utf8') };
+  return {
+    filesystem,
+    share,
+    service: createNativeExportService(filesystem, share, 'CACHE', 'utf8'),
+  };
 }
 
 describe('native file export', () => {

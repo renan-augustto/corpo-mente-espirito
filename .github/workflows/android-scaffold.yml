@@ -21,23 +21,7 @@ jobs:
       - run: npm install --global npm@11.21.3 --no-audit --no-fund
       - name: Install mobile dependencies
         working-directory: mobile
-        run: |
-          if test -f package-lock.json; then
-            npm ci --no-audit --no-fund
-          else
-            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
-            npm ci --no-audit --no-fund
-          fi
-      - name: Capture resolved dependency lock
-        uses: actions/upload-artifact@v4
-        with:
-          name: mobile-dependency-lock
-          path: mobile/package-lock.json
-          if-no-files-found: error
-      - name: Print public dependency lock for review
-        if: always()
-        working-directory: mobile
-        run: node lock-report.mjs
+        run: npm ci --no-audit --no-fund
       - name: Install Android SDK
         run: |
           sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"

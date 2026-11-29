@@ -10,3 +10,5 @@ Leia docs/ROADMAP.md e as Issues antes de alterar o projeto. O proprietário apr
 - Não marque Issue como concluída sem critérios de aceitação e evidência de teste.
 
 - Siga docs/QUALIDADE_E_HOMOLOGACAO.md; cada Issue tem DoD, UAT específica quando em execução e aceite registrado. Atualize docs/MANUAL_USUARIO.md a cada entrega; funcionalidades futuras não devem parecer disponíveis.
+
+- Antes de enviar código, executar `npm run format` e `npm run format:check` no checkout quando disponível. Se a edição for via integração remota sem execução local, não declarar formatação validada; usar a saída exata do Prettier no CI e corrigir antes de avançar. Nunca desabilitar o gate.
